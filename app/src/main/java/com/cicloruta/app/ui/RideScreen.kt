@@ -65,6 +65,8 @@ fun RideScreen(vm: MainViewModel, onSettings: () -> Unit) {
     var showSearch by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
     var routeError by remember { mutableStateOf<String?>(null) }
+    // Aumenta al iniciar la ruta: el mapa vuelve a centrarse en la posicion actual.
+    var centerTick by remember { mutableStateOf(0) }
 
     val userPosition = snapshot.current ?: vm.current
 
@@ -77,6 +79,7 @@ fun RideScreen(vm: MainViewModel, onSettings: () -> Unit) {
     fun startService() {
         try {
             RideTrackingService.start(context)
+            centerTick++
         } catch (e: Exception) {
             routeError = "No se pudo iniciar el GPS: ${e.message}"
         }
@@ -88,6 +91,8 @@ fun RideScreen(vm: MainViewModel, onSettings: () -> Unit) {
             route = snapshot.route,
             destination = snapshot.destination,
             follow = running,
+            speedKmh = if (running) snapshot.speedKmh else 0.0,
+            centerSignal = centerTick,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -311,6 +316,7 @@ fun RideScreen(vm: MainViewModel, onSettings: () -> Unit) {
         DestinationDialog(
             planning = planning,
             error = routeError,
+            near = userPosition,
             onDismiss = {
                 showSearch = false
                 routeError = null

@@ -27,6 +27,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -142,8 +143,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    suspend fun searchPlaces(query: String): List<Destination> =
-        PlaceSearch.search(getApplication(), query)
+    /** Sugerencias del buscador (Flow: la lista crece a medida que llegan resultados). */
+    fun searchPlaces(query: String): Flow<List<Destination>> =
+        PlaceSearch.search(getApplication(), query, current ?: snapshot.value.current)
 
     override fun onCleared() {
         stopLocationUpdates()

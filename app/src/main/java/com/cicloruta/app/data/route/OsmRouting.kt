@@ -18,7 +18,7 @@ import java.net.URL
  */
 object OsmRouting {
 
-    private const val USER_AGENT = "CicloRuta/1.1.0 (com.cicloruta.app)"
+    private const val USER_AGENT = "CicloRuta/1.4.0 (com.cicloruta.app)"
 
     fun route(origin: GeoPoint, destination: GeoPoint): PlannedRoute {
         val errors = ArrayList<String>()

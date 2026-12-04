@@ -133,11 +133,15 @@ CicloRuta/
 ### Mapa
 
 - **osmdroid 6.1.20** con tiles de **OpenStreetMap** (`tile.openstreetmap.org`), sin clave.
-- `User-Agent` identificable (`CicloRuta/1.1.0 (com.cicloruta.app)`) y caché en
+- `User-Agent` identificable (`CicloRuta/1.4.0 (com.cicloruta.app)`) y caché en
   almacenamiento privado, como exige la política de tiles de OSM.
 - Atribución en el mapa ("© OpenStreetMap contributors") mediante `CopyrightOverlay`.
-- Se dibujan la ruta (polyline cian), el destino y la posición del ciclista; la cámara
-  sigue al usuario mientras la ruta está activa y encuadra la ruta al planificarla.
+- Se dibujan la ruta (polyline cian), el destino y la posición del ciclista.
+- Cámara: al abrir la app, al recibir la primera posición y al pulsar **INICIAR RUTA** el
+  mapa se centra en el ciclista con zoom 16 (vista cercana, no una vista general). En ruta
+  sigue la posición; si el ciclista se detiene unos segundos o mueve el mapa con el dedo,
+  vuelve a centrarse solo pasados ~4-5 s. Al planificar la ruta (aún sin iniciar) el mapa
+  encuadra A–B para mostrar el recorrido completo.
 
 Uso responsable: los tiles públicos de OSM son para uso moderado. Para una app con muchos
 usuarios, contrata un proveedor de tiles o aloja el tuyo; el código solo cambia la URL.
@@ -190,13 +194,20 @@ con mensaje aleatorio al cruzar 5, 10, 15 km…
   y texto 26sp; controles secundarios ≥ 56dp.
 - Panel inferior semitransparente sobre el mapa + barra de progreso y "Faltan X km".
 - Ruta con contorno oscuro de 20 px y línea cian de 12 px; marcadores **A** (inicio) y
-  **B** (destino) dibujados sobre el mapa. Con ruta planificada el mapa encuadra A–B y no
-  recentra en el ciclista, para no perder el destino de vista.
+  **B** (destino) dibujados sobre el mapa. Con ruta planificada y antes de iniciarla el mapa
+  encuadra A–B; al pulsar **INICIAR RUTA** vuelve a la posición actual con zoom 16 y desde
+  ahí sigue al ciclista.
 - Ajustes: tarjeta redondeada con el peso, botones − / + de 60dp para ajustar de 1 en 1 kg,
   campo numérico editable y **GUARDAR PESO** integrado en la misma tarjeta.
-- Buscador: escribe (p. ej. "Maipú"), pulsa Buscar o la acción del teclado y aparece la
-  lista combinada de Geocoder + Nominatim ("N resultados · elige el destino exacto").
-  Nunca se traza una ruta sin elegir un resultado.
+- **Buscador con sugerencias numeradas**: escribe el destino (calle, plaza, comuna o
+  ciudad), pulsa **BUSCAR** o la acción del teclado y aparece una lista de hasta 14
+  sugerencias con número (1., 2., 3.…) para elegir rápido. Cada fila muestra la distancia
+  desde donde estás. Nunca se traza una ruta sin elegir un resultado.
+- **Referencias amplias**: si escribes solo "San Bernardo" (sin calle ni número), no hay
+  error: se resuelve la comuna con Nominatim y se listan plazas, parques, la municipalidad y
+  el estadio dentro de esa comuna, con el nombre buscado siempre primero. Funciona con
+  cualquier comuna o ciudad (probado con San Bernardo, Valparaíso y Temuco) y con
+  direcciones exactas ("Avenida Colón 500, San Bernardo").
 - Splash de 2 segundos con "J.M." y "CicloRuta" antes del mapa (se muestra en cada
   arranque del proceso, no al rotar).
 - Ajustes termina con créditos: "Creado por J.M. - Johana Manriquez" y la versión.
@@ -218,13 +229,18 @@ El teléfono envía estado ~1 vez por segundo mientras el servicio está activo.
 ## 8. Verificación realizada
 
 - `:app:assembleDebug` y `:wear:assembleDebug` compilan; `lintDebug` sin errores.
-- Tests JVM: RideTracker (3), RouteGeometry (4), OsmInstructions (3) y RouteTurnHints (3).
-- Prueba en emulador Android 15 (API 35): mapa OSM con calles y atribución; búsqueda
-  "Maipú" con 8 resultados combinados y sin ruta automática; ruta de 7,46 km calculada con
-  el respaldo BRouter (OSRM/Valhalla fallaron por TLS en ese emulador); línea gruesa con
-  contorno; marcadores A y B visibles; indicación "Gira a la derecha en 53 m"; tracking
-  con Foreground Service; tarjeta de peso con − / + y guardado; splash de 2 s; créditos en
-  Ajustes; aviso de 5 km (probado antes). Capturas en `capturas/`.
+- Tests JVM: RideTracker (3), RouteGeometry (4), OsmInstructions (3), RouteTurnHints (3) y
+  PlaceQuery (8: consultas amplias, orden, recorte de área, etiquetas, distancias).
+- Prueba en emulador Android 15 (API 35): mapa OSM con calles y atribución; al abrir la app
+  el mapa queda centrado en la posición GPS con zoom 16; búsqueda "San Bernardo" con 14
+  sugerencias numeradas y sin mensaje de error; "Valparaíso" y "Temuco" resuelven su comuna
+  con plazas y municipalidad; "Avenida Colón 500, San Bernardo" devuelve direcciones
+  cercanas; tras mover el mapa con el dedo vuelve a centrarse solo a los ~5 s; **INICIAR
+  RUTA** recentra en zoom 16; ruta calculada con el respaldo BRouter (OSRM/Valhalla
+  fallaron por TLS en ese emulador); línea gruesa con contorno; marcadores A y B visibles;
+  indicación "Gira a la izquierda en 64 m"; tracking con Foreground Service; tarjeta de
+  peso con − / + y guardado; splash de 2 s; créditos en Ajustes; aviso de 5 km (probado
+  antes). Capturas en `capturas/`.
 - El APK del reloj se instaló y su UI renderizó en el emulador de teléfono (sin nodo Wear,
   muestra "Sin conexion"); el intercambio real requiere un reloj emparejado.
 

@@ -1,6 +1,8 @@
 package com.cicloruta.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +25,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,16 +43,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cicloruta.app.data.model.Destination
+import com.cicloruta.app.data.place.PlaceQuery
 import com.cicloruta.app.data.place.PlaceSearch
+import com.cicloruta.app.util.Geo
+import com.cicloruta.app.util.GeoPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val Cyan = Color(0xFF00E5FF)
+private val Muted = Color(0xFF90A4AE)
 
 @Composable
 fun DestinationDialog(
     planning: Boolean,
     error: String?,
+    near: GeoPoint?,
     onDismiss: () -> Unit,
     onFreeRide: () -> Unit,
     onPick: (Destination) -> Unit
@@ -58,21 +69,29 @@ fun DestinationDialog(
     var results by remember { mutableStateOf<List<Destination>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
+    var searchJob by remember { mutableStateOf<Job?>(null) }
 
     val search: () -> Unit = {
         val clean = query.trim()
         if (clean.length < 2) {
             searchError = "Escribe al menos 2 letras"
         } else if (!searching) {
-            scope.launch {
+            searchJob?.cancel()
+            searchJob = scope.launch {
                 searching = true
                 searchError = null
-                val found = runCatching { PlaceSearch.search(context, clean) }
-                    .getOrElse { emptyList() }
-                results = found
+                results = emptyList()
+                var lastSize = 0
+                runCatching {
+                    // La lista se completa por etapas: comuna, plazas, parques, etc.
+                    PlaceSearch.search(context, clean, near).collect { partial ->
+                        results = partial
+                        lastSize = partial.size
+                    }
+                }
                 searching = false
-                if (found.isEmpty()) {
-                    searchError = "Sin resultados. Prueba con calle y ciudad."
+                if (lastSize == 0) {
+                    searchError = "Sin resultados. Revisa la conexion o agrega la comuna."
                 }
             }
         }
@@ -127,53 +146,29 @@ fun DestinationDialog(
                 }
 
                 if (results.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
-                        "${results.size} resultados · elige el destino exacto",
+                        if (results.size == 1) "1 sugerencia · toca para elegir"
+                        else "${results.size} sugerencias · toca la que quieras",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Cyan
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 280.dp)
+                            .heightIn(max = 300.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         results.forEachIndexed { index, destination ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !planning) { onPick(destination) }
-                                    .padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        destination.label,
-                                        fontSize = 18.sp,
-                                        color = Color.White,
-                                        maxLines = 2
-                                    )
-                                    Text(
-                                        String.format(
-                                            Locale.US,
-                                            "%.4f, %.4f",
-                                            destination.point.lat,
-                                            destination.point.lon
-                                        ),
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF90A4AE)
-                                    )
-                                }
-                                Text(
-                                    "›",
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Cyan
-                                )
-                            }
+                            SuggestionRow(
+                                number = index + 1,
+                                destination = destination,
+                                near = near,
+                                enabled = !planning,
+                                onPick = { onPick(destination) }
+                            )
                             if (index < results.lastIndex) {
                                 HorizontalDivider(color = Color(0x1FFFFFFF))
                             }
@@ -188,4 +183,63 @@ fun DestinationDialog(
             }
         }
     )
+}
+
+/** Fila numerada: el numero grande permite elegir rapido en la bicicleta. */
+@Composable
+private fun SuggestionRow(
+    number: Int,
+    destination: Destination,
+    near: GeoPoint?,
+    enabled: Boolean,
+    onPick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onPick)
+            .heightIn(min = 64.dp)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(color = Color(0x2600E5FF), shape = CircleShape, modifier = Modifier.size(38.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    "$number",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Cyan
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(
+                destination.label,
+                fontSize = 18.sp,
+                color = Color.White,
+                maxLines = 2
+            )
+            Text(
+                if (near != null) {
+                    "${PlaceQuery.distanceLabel(Geo.distanceMeters(near, destination.point))} de ti"
+                } else {
+                    String.format(
+                        Locale.US,
+                        "%.4f, %.4f",
+                        destination.point.lat,
+                        destination.point.lon
+                    )
+                },
+                fontSize = 14.sp,
+                color = Muted
+            )
+        }
+        Text(
+            "›",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = Cyan
+        )
+    }
 }
