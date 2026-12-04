@@ -1,0 +1,20 @@
+# Normalizar finales de linea
+* text=auto eol=lf
+
+# Lenguajes que GitHub debe reconocer en el repositorio
+*.kt         linguist-language=Kotlin
+*.kts        linguist-language=Kotlin
+*.xml        linguist-language=XML
+*.gradle     linguist-language=Groovy
+*.properties linguist-language=Properties
+
+# Documentacion y binarios: no cuentan como codigo
+*.md          linguist-documentation
+docs/**       linguist-documentation
+*.png         binary
+*.apk         binary
+
+# Codigo de terceros (wrapper de Gradle)
+gradlew            linguist-vendored
+gradlew.bat        linguist-vendored
+gradle/wrapper/**  linguist-vendored

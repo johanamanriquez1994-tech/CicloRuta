@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/app/build
+/wear/build
+/captures
+.externalNativeBuild
+.cxx
+*.jks
+*.keystore
+entrega/*.zip
+
+*.log
+/entrega/
