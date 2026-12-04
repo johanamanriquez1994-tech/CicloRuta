@@ -8,6 +8,10 @@
 *.gradle     linguist-language=Groovy
 *.properties linguist-language=Properties
 
+# Los recursos Android son codigo del proyecto, no generados
+app/src/main/res/** linguist-vendored=false linguist-generated=false
+**/*.xml            linguist-vendored=false linguist-generated=false
+
 # Documentacion y binarios: no cuentan como codigo
 *.md          linguist-documentation
 docs/**       linguist-documentation
