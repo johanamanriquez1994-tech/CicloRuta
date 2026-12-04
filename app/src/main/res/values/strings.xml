@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- CicloRuta: app de ciclismo para telefono y Wear OS -->
     <string name="app_name">CicloRuta</string>
 </resources>
